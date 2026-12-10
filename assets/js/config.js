@@ -11,6 +11,7 @@ const CSCS_CONFIG = {
   calLink: 'https://cal.id/ranjit-nahak/cscs-clarity-call',
   enrolLeadEndpoint: 'https://ehvuneluhyxpoiucyigw.supabase.co/functions/v1/enrol-lead',
   rebookEndpoint: 'https://ehvuneluhyxpoiucyigw.supabase.co/functions/v1/rebook-call',
+  krayaLeadEndpoint: 'https://ehvuneluhyxpoiucyigw.supabase.co/functions/v1/kraya-lead',
 
   // Links
   privacyUrl: 'https://www.cscsprep.in/privacy',
