@@ -232,8 +232,6 @@ html.blood-test-call .cta-default { display: none; }
 .btn-cta-book { background: var(--orange); box-shadow: 0 8px 28px rgba(244, 81, 30, 0.35); }
 .btn-cta-book:hover { box-shadow: 0 12px 36px rgba(244, 81, 30, 0.5); }
 .btn-cta-book:active { box-shadow: 0 4px 16px rgba(244, 81, 30, 0.3); }
-.cta-alt { margin-top: 18px; font-size: 14px; color: var(--grey); }
-.cta-alt a { color: var(--white); text-decoration: underline; text-underline-offset: 3px; }
 .takeaway { background: var(--orange); border-radius: 3px; padding: 18px 24px; margin-bottom: 48px; font-size: 15px; line-height: 1.7; color: var(--white); }
 @media (max-width: 600px) {
   .cta-section { padding: 36px 20px 32px; }
@@ -399,7 +397,6 @@ html.blood-test-call .cta-default { display: none; }
           </svg>
           Book my free clarity call
         </a>
-        <p class="cta-alt cta-call">Prefer WhatsApp? <a id="whatsappAltLink" href="https://wa.me/918595922143?text=Hey%20Ranjit%2C%20I%20took%20the%20CSCS%20blood%20test%20and%20I'd%20like%20to%20discuss%20my%20results%20with%20you." target="_blank" rel="noopener noreferrer">Send Ranjit your score</a></p>
       </div>
     </div>
   </div>
@@ -924,8 +921,6 @@ function buildResults() {
       ? `Hey Ranjit, I took the CSCS blood test and I got this score: ${scoreLabel}. Looking forward to discussing the results with you.`
       : "Hey Ranjit, I took the CSCS blood test and I'd like to discuss my results with you.";
     waBtn.href = `https://wa.me/918595922143?text=${encodeURIComponent(message)}`;
-    const waAlt = document.getElementById('whatsappAltLink');
-    if (waAlt) waAlt.href = waBtn.href;
     if (scoreLabel) waBtn.dataset.score = scoreLabel;
     else delete waBtn.dataset.score;
   }
