@@ -16,11 +16,98 @@ const ALLOWED_ORIGINS = new Set([
 const FORMS = {
   landing: { source: "landing", kraya: { course: true } },
   blood_test: { source: "blood_test", kraya: { course: true } },
+  // Sent after the Blood Test, before the report. Kraya's leads API is an
+  // upsert keyed on the phone number, so this adds the answers to the lead
+  // that the blood_test form created before the test.
+  blood_test_profile: { source: "blood_test_profile", kraya: { course: true } },
 } as const;
 
 type FormKey = keyof typeof FORMS;
 type FormConfig = (typeof FORMS)[FormKey];
 type ServiceClient = ReturnType<typeof createClient>;
+
+// The qualifying questions asked after the Blood Test. Same wording and
+// options as the courses.cscsprep.in landing-page form. `label` is the
+// attribute name the answer gets in Kraya; answers outside `options` are
+// dropped.
+const PROFILE_FIELDS: Record<
+  string,
+  { label: string; multi: boolean; options: readonly string[] }
+> = {
+  role: {
+    label: "Role",
+    multi: false,
+    options: ["S&C Coach", "Physiotherapist", "Student", "Personal Trainer", "Sports Scientist", "Other"],
+  },
+  education: {
+    label: "Education",
+    multi: false,
+    options: [
+      "Sports Science / Exercise Physiology degree",
+      "Physiotherapy degree",
+      "Physical Education degree",
+      "Other bachelor's degree",
+      "Currently pursuing a degree",
+      "No formal degree yet",
+    ],
+  },
+  certifications: {
+    label: "Certifications",
+    multi: true,
+    options: ["None", "ASCA L1", "ASCA L2", "UKSCA", "ACSM", "ACE", "NASM", "ISSA", "Other"],
+  },
+  sports: {
+    label: "Sports",
+    multi: true,
+    options: [
+      "Football",
+      "Cricket",
+      "Basketball",
+      "Athletics / Track & Field",
+      "Combat Sports",
+      "Strength Sports (Powerlifting / Weightlifting)",
+      "General Fitness / No specific sport",
+      "Other",
+    ],
+  },
+  city: {
+    label: "City",
+    multi: false,
+    options: ["Delhi NCR", "Mumbai", "Bangalore", "Chennai", "Hyderabad", "Other"],
+  },
+  attempted_before: {
+    label: "Attempted CSCS before",
+    multi: false,
+    options: ["Yes", "No"],
+  },
+  exam_timeline: {
+    label: "Exam timeline",
+    multi: false,
+    options: ["Within 3 months", "3–6 months", "6–12 months", "Haven't decided yet"],
+  },
+  study_hours: {
+    label: "Study hours per week",
+    multi: false,
+    options: ["Under 3 hrs", "3–6 hrs", "6–10 hrs", "10+ hrs"],
+  },
+  challenges: {
+    label: "Biggest challenges",
+    multi: true,
+    options: [
+      "Don't know where to start",
+      "Failing practice questions",
+      "Difficulty understanding scientific concepts",
+      "Trouble with the Practical section",
+      "Lack of motivation & consistency",
+      "Not preparing for CSCS",
+    ],
+  },
+  priority: {
+    label: "Top priority",
+    multi: false,
+    options: ["Yes, I'm serious and ready to invest in prep", "Not right now, just exploring"],
+  },
+};
 
 interface KrayaLeadBody {
   form?: unknown;
@@ -32,6 +119,39 @@ interface KrayaLeadBody {
   utm_campaign?: unknown;
   landing_page?: unknown;
   website?: unknown;
+  profile?: unknown;
+  score?: unknown;
+  tier?: unknown;
+}
+
+// Keeps only known questions and allowed answers. Returns the clean answers
+// (for Supabase) and the Kraya attributes (label -> comma-joined answers).
+function cleanProfile(raw: unknown): {
+  answers: Record<string, string[]>;
+  attributes: Record<string, string>;
+} {
+  const answers: Record<string, string[]> = {};
+  const attributes: Record<string, string> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { answers, attributes };
+  }
+  for (const [key, field] of Object.entries(PROFILE_FIELDS)) {
+    const value = (raw as Record<string, unknown>)[key];
+    const list = Array.isArray(value) ? value : [value];
+    const picked = [
+      ...new Set(
+        list.filter((v): v is string =>
+          typeof v === "string" && field.options.includes(v)
+        ),
+      ),
+    ];
+    const kept = field.multi ? picked : picked.slice(0, 1);
+    if (kept.length) {
+      answers[key] = kept;
+      attributes[field.label] = kept.join(", ");
+    }
+  }
+  return { answers, attributes };
 }
 
 function corsHeaders(req: Request): Record<string, string> {
@@ -127,6 +247,7 @@ async function syncKraya(
     utmMedium: string;
     utmCampaign: string;
   },
+  attributes: Record<string, string> = {},
 ): Promise<void> {
   const apiKey = Deno.env.get("KRAYA_API_KEY");
   const url = Deno.env.get("KRAYA_LEADS_URL");
@@ -139,6 +260,13 @@ async function syncKraya(
       phone: fields.phone,
     };
     if (formConfig.kraya.course && fields.course) payload.Course = fields.course;
+    // Kraya takes any other custom attribute and shows it on the lead.
+    if (fields.utmSource) payload["UTM source"] = fields.utmSource;
+    if (fields.utmMedium) payload["UTM medium"] = fields.utmMedium;
+    if (fields.utmCampaign) payload["UTM campaign"] = fields.utmCampaign;
+    for (const [label, value] of Object.entries(attributes)) {
+      payload[label] = value;
+    }
 
     if (!url || !apiKey) {
       logKraya(formKey, 0, leadId);
@@ -263,6 +391,26 @@ Deno.serve(async (req) => {
   const utmCampaign = optionalText(body.utm_campaign);
   const landingPage = optionalText(body.landing_page);
 
+  // Only the post-test form carries answers and a score.
+  const isProfile = formKey === "blood_test_profile";
+  const profile = isProfile
+    ? cleanProfile(body.profile)
+    : { answers: {}, attributes: {} as Record<string, string> };
+  const score = isProfile && typeof body.score === "number" &&
+      Number.isInteger(body.score) && body.score >= 0 && body.score <= 20
+    ? body.score
+    : null;
+  const tier = isProfile ? optionalText(body.tier)?.slice(0, 40) ?? null : null;
+  const krayaAttributes: Record<string, string> = { ...profile.attributes };
+  if (score !== null) krayaAttributes["Blood test score"] = `${score}/20`;
+  if (tier) krayaAttributes["Blood test tier"] = tier;
+
+  const metadata: Record<string, unknown> = {};
+  if (course) metadata.course = course;
+  if (Object.keys(profile.answers).length) metadata.profile = profile.answers;
+  if (score !== null) metadata.score = score;
+  if (tier) metadata.tier = tier;
+
   let supabase: ServiceClient;
   let leadId: string;
   try {
@@ -281,7 +429,7 @@ Deno.serve(async (req) => {
         utm_medium: utmMedium,
         utm_campaign: utmCampaign,
         landing_page: landingPage,
-        ...(course ? { metadata: { course } } : {}),
+        ...(Object.keys(metadata).length ? { metadata } : {}),
       })
       .select("id")
       .single();
@@ -306,7 +454,7 @@ Deno.serve(async (req) => {
       utmSource: utmSource ?? "",
       utmMedium: utmMedium ?? "",
       utmCampaign: utmCampaign ?? "",
-    }));
+    }, krayaAttributes));
   } catch {
     logKraya(formKey, 0, leadId);
   }

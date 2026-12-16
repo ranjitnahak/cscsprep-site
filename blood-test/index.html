@@ -232,6 +232,35 @@ html.blood-test-call .cta-default { display: none; }
 .btn-cta-book { background: var(--orange); box-shadow: 0 8px 28px rgba(244, 81, 30, 0.35); }
 .btn-cta-book:hover { box-shadow: 0 12px 36px rgba(244, 81, 30, 0.5); }
 .btn-cta-book:active { box-shadow: 0 4px 16px rgba(244, 81, 30, 0.3); }
+/* ── PROFILE (after the test, before the report) ── */
+.profile-page { display: flex; flex-direction: column; flex: 1; width: 100%; min-height: 100vh; align-items: center; padding: 80px 24px 80px; box-sizing: border-box; }
+.profile-inner { max-width: 760px; width: 100%; margin-left: auto; margin-right: auto; }
+.profile-head { text-align: center; margin-bottom: 32px; }
+.profile-done { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border: 1px solid #2e2e2e; border-radius: 999px; font-size: 13px; color: var(--light-grey); margin-bottom: 18px; }
+.profile-done svg { width: 16px; height: 16px; color: var(--green); }
+.profile-head .topic-label { display: block; margin-bottom: 12px; }
+.profile-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: clamp(40px, 7vw, 64px); text-transform: uppercase; line-height: 0.95; margin-bottom: 14px; }
+.profile-sub { font-size: 17px; color: var(--light-grey); line-height: 1.6; max-width: 560px; margin: 0 auto; }
+.profile-progress { margin-bottom: 32px; }
+.profile-progress-text { display: flex; justify-content: space-between; font-size: 13px; color: var(--grey); margin-bottom: 8px; }
+.profile-bar { height: 6px; background: #1f1f1f; border-radius: 3px; overflow: hidden; }
+.profile-bar-fill { height: 100%; width: 0; background: var(--orange); transition: width .2s ease; }
+.profile-section { margin-bottom: 28px; }
+.profile-section-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 14px; letter-spacing: 3px; text-transform: uppercase; color: var(--orange); margin-bottom: 14px; }
+.profile-q { border: 1px solid #262626; background: #171717; border-radius: 6px; padding: 22px; margin: 0 0 14px; }
+.profile-q legend { float: left; width: 100%; padding: 0; margin-bottom: 14px; }
+.profile-q-label { display: block; font-size: 18px; font-weight: 600; line-height: 1.35; }
+.profile-q-hint { display: block; font-size: 13px; color: var(--grey); margin-top: 4px; }
+.profile-opts { clear: both; display: flex; flex-wrap: wrap; gap: 10px; }
+.profile-opt { min-height: 44px; padding: 10px 16px; border-radius: 4px; border: 1px solid #333; background: #1f1f1f; color: #d4d4d4; font-family: 'Barlow', sans-serif; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
+.profile-opt:hover { border-color: var(--orange); color: var(--white); }
+.profile-opt[aria-pressed="true"] { border-color: var(--orange); background: rgba(244,81,30,.16); color: var(--white); }
+.profile-opt:focus-visible, .profile-skip:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.profile-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 8px; }
+.profile-actions .btn { width: 100%; max-width: 420px; min-height: 56px; font-size: 20px; }
+.profile-skip { background: none; border: none; color: var(--grey); font-family: 'Barlow', sans-serif; font-size: 14px; text-decoration: underline; cursor: pointer; padding: 8px; }
+.profile-skip:hover { color: var(--white); }
+.profile-note { font-size: 12px; color: #8a8a8a; text-align: center; }
 .takeaway { background: var(--orange); border-radius: 3px; padding: 18px 24px; margin-bottom: 48px; font-size: 15px; line-height: 1.7; color: var(--white); }
 @media (max-width: 600px) {
   .cta-section { padding: 36px 20px 32px; }
@@ -337,7 +366,34 @@ html.blood-test-call .cta-default { display: none; }
   </div>
 </div>
 
-<!-- PAGE 4: RESULTS -->
+<!-- PAGE 4: PROFILE (after the test, before the report) -->
+<div class="page" id="page-profile">
+  <div class="profile-page">
+    <div class="profile-inner">
+      <div class="profile-head">
+        <div class="profile-done">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          Diagnostic complete · 20 of 20 answered
+        </div>
+        <div class="topic-label">One last step</div>
+        <h2 class="profile-title">Your report is <span class="highlight">ready</span></h2>
+        <p class="profile-sub">Answer 10 quick questions so we can read your results in context and tailor your free clarity call. Takes about 60 seconds.</p>
+      </div>
+      <div class="profile-progress">
+        <div class="profile-progress-text"><span id="profileCount">0 of 10 answered</span><span id="profilePct">0%</span></div>
+        <div class="profile-bar"><div class="profile-bar-fill" id="profileBarFill"></div></div>
+      </div>
+      <div id="profileQuestions"></div>
+      <div class="profile-actions">
+        <button class="btn" type="button" onclick="finishProfile(false)">See my report →</button>
+        <button class="profile-skip" type="button" onclick="finishProfile(true)">Skip and see my report</button>
+        <p class="profile-note">Your answers are only used to prepare your report and your call.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE 5: RESULTS -->
 <div class="page" id="page-results">
   <div class="results-page">
     <div class="results-inner">
@@ -862,7 +918,150 @@ function confirmAnswer() {
 
 function nextQuestion() {
   if (currentQ < questions.length-1) { currentQ++; renderQuestion(); window.scrollTo(0,0); }
-  else { buildResults(); showPage('page-results'); }
+  else { showProfile(); }
+}
+
+// Profile: the landing-page qualifying questions, asked after the test and
+// before the report. Keys and options match PROFILE_FIELDS in the kraya-lead
+// function, which drops anything else.
+const PROFILE_SECTIONS = [
+  { title: 'About you', questions: [
+    { key: 'role', label: 'What is your current role?', multi: false, options: ['S&C Coach','Physiotherapist','Student','Personal Trainer','Sports Scientist','Other'] },
+    { key: 'education', label: 'What is your educational background?', multi: false, options: ['Sports Science / Exercise Physiology degree','Physiotherapy degree','Physical Education degree',"Other bachelor's degree",'Currently pursuing a degree','No formal degree yet'] },
+    { key: 'certifications', label: 'Any certification you currently hold?', multi: true, options: ['None','ASCA L1','ASCA L2','UKSCA','ACSM','ACE','NASM','ISSA','Other'] },
+    { key: 'sports', label: 'What sport(s) have you played or coached?', multi: true, options: ['Football','Cricket','Basketball','Athletics / Track & Field','Combat Sports','Strength Sports (Powerlifting / Weightlifting)','General Fitness / No specific sport','Other'] },
+    { key: 'city', label: 'Which city are you based in?', multi: false, options: ['Delhi NCR','Mumbai','Bangalore','Chennai','Hyderabad','Other'] },
+  ]},
+  { title: 'Your CSCS plan', questions: [
+    { key: 'attempted_before', label: 'Have you attempted the CSCS exam before?', multi: false, options: ['Yes','No'] },
+    { key: 'exam_timeline', label: 'When are you planning to take the CSCS exam?', multi: false, options: ['Within 3 months','3–6 months','6–12 months',"Haven't decided yet"] },
+    { key: 'study_hours', label: 'How many hours a week can you realistically commit to studying?', multi: false, options: ['Under 3 hrs','3–6 hrs','6–10 hrs','10+ hrs'] },
+    { key: 'challenges', label: 'What is your biggest challenge in CSCS preparation?', multi: true, options: ["Don't know where to start",'Failing practice questions','Difficulty understanding scientific concepts','Trouble with the Practical section','Lack of motivation & consistency','Not preparing for CSCS'] },
+  ]},
+  { title: 'Last one', questions: [
+    { key: 'priority', label: 'Is clearing the CSCS exam one of your top priorities right now?', multi: false, options: ["Yes, I'm serious and ready to invest in prep",'Not right now, just exploring'] },
+  ]},
+];
+const PROFILE_TOTAL = PROFILE_SECTIONS.reduce((n, s) => n + s.questions.length, 0);
+let profileAnswers = {};
+let profileDone = false;
+
+function showProfile() {
+  const root = document.getElementById('profileQuestions');
+  root.textContent = '';
+  let n = 0;
+  PROFILE_SECTIONS.forEach(section => {
+    const sec = document.createElement('div');
+    sec.className = 'profile-section';
+    const title = document.createElement('div');
+    title.className = 'profile-section-title';
+    title.textContent = section.title;
+    sec.appendChild(title);
+    section.questions.forEach(q => {
+      n += 1;
+      const fs = document.createElement('fieldset');
+      fs.className = 'profile-q';
+      const legend = document.createElement('legend');
+      const label = document.createElement('span');
+      label.className = 'profile-q-label';
+      label.textContent = n + '. ' + q.label;
+      const hint = document.createElement('span');
+      hint.className = 'profile-q-hint';
+      hint.textContent = q.multi ? 'Select all that apply' : 'Select one';
+      legend.append(label, hint);
+      const opts = document.createElement('div');
+      opts.className = 'profile-opts';
+      q.options.forEach(opt => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'profile-opt';
+        b.textContent = opt;
+        b.setAttribute('aria-pressed', 'false');
+        b.addEventListener('click', () => toggleProfileOption(q, opt, opts));
+        opts.appendChild(b);
+      });
+      fs.append(legend, opts);
+      sec.appendChild(fs);
+    });
+    root.appendChild(sec);
+  });
+  updateProfileProgress();
+  showPage('page-profile');
+}
+
+function toggleProfileOption(q, opt, container) {
+  const current = profileAnswers[q.key] || [];
+  let next;
+  if (q.multi) next = current.includes(opt) ? current.filter(x => x !== opt) : current.concat([opt]);
+  else next = [opt];
+  if (next.length) profileAnswers[q.key] = next;
+  else delete profileAnswers[q.key];
+  container.querySelectorAll('.profile-opt').forEach(b => {
+    b.setAttribute('aria-pressed', next.includes(b.textContent) ? 'true' : 'false');
+  });
+  updateProfileProgress();
+}
+
+function updateProfileProgress() {
+  const answered = Object.keys(profileAnswers).length;
+  const pct = Math.round(answered / PROFILE_TOTAL * 100);
+  document.getElementById('profileCount').textContent = answered + ' of ' + PROFILE_TOTAL + ' answered';
+  document.getElementById('profilePct').textContent = pct + '%';
+  document.getElementById('profileBarFill').style.width = pct + '%';
+}
+
+function finishProfile(skipped) {
+  if (profileDone) return;
+  profileDone = true;
+  const { score, tier } = scoreSummary();
+  // Whatever was answered goes to Kraya, even on skip, along with the score.
+  sendKrayaProfile(profileAnswers, score, tier.label);
+  if (typeof window.va === 'function') {
+    window.va('event', { name: skipped ? 'blood_test_profile_skip' : 'blood_test_profile_submit', data: { answered: Object.keys(profileAnswers).length } });
+  }
+  buildResults();
+  showPage('page-results');
+}
+
+// Adds the profile answers and the score to the lead in Kraya. Kraya's leads
+// API upserts on phone, so this updates the lead sent before the test (and
+// creates one for paid entries, which skip that step). Runs in the
+// background: a failure never blocks the report.
+function sendKrayaProfile(profile, score, tierLabel) {
+  if (typeof CSCS_CONFIG === 'undefined' || !CSCS_CONFIG.krayaLeadEndpoint) return;
+  if (!isIndianMobile(userData.whatsapp)) return;
+  const name = [userData.firstName, userData.lastName].filter(Boolean).join(' ').trim();
+  if (name.length < 2) return;
+  const utm = (window.CSCS_UTM && typeof window.CSCS_UTM.get === 'function') ? window.CSCS_UTM.get() : {};
+  try {
+    fetch(CSCS_CONFIG.krayaLeadEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        form: 'blood_test_profile',
+        name: name,
+        phone: userData.whatsapp,
+        course: 'CSCS',
+        profile: profile,
+        score: score,
+        tier: tierLabel,
+        utm_source: utm.utm_source || '',
+        utm_medium: utm.utm_medium || '',
+        utm_campaign: utm.utm_campaign || '',
+        landing_page: window.location.pathname,
+        website: '',
+      }),
+    }).catch(function (err) { console.error('Kraya profile failed:', err); });
+  } catch (err) {
+    console.error('Kraya profile failed:', err);
+  }
+}
+
+function scoreSummary() {
+  const score = questions.reduce((acc,q) => acc+(answers[q.id]===q.correct?1:0), 0);
+  const tier  = tiers.find(t => score>=t.min && score<=t.max) || tiers[0];
+  return { score, tier };
 }
 
 // Results
@@ -894,8 +1093,7 @@ async function submitLead(score, tier, domainScores) {
 }
 
 function buildResults() {
-  const score = questions.reduce((acc,q) => acc+(answers[q.id]===q.correct?1:0), 0);
-  const tier  = tiers.find(t => score>=t.min && score<=t.max) || tiers[0];
+  const { score, tier } = scoreSummary();
 
   // Submit lead to Supabase
   const dsForSubmit = {};
