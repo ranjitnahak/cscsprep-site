@@ -255,11 +255,13 @@ html.blood-test-call .cta-default { display: none; }
 .profile-opt { min-height: 44px; padding: 10px 16px; border-radius: 4px; border: 1px solid #333; background: #1f1f1f; color: #d4d4d4; font-family: 'Barlow', sans-serif; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
 .profile-opt:hover { border-color: var(--orange); color: var(--white); }
 .profile-opt[aria-pressed="true"] { border-color: var(--orange); background: rgba(244,81,30,.16); color: var(--white); }
-.profile-opt:focus-visible, .profile-skip:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.profile-q.missing { border-color: var(--red); }
+.profile-q-missing { display: none; font-size: 13px; color: var(--red); margin-top: 12px; }
+.profile-q.missing .profile-q-missing { display: block; }
+.profile-error { font-size: 14px; color: var(--red); text-align: center; min-height: 20px; }
+.profile-opt:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .profile-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 8px; }
 .profile-actions .btn { width: 100%; max-width: 420px; min-height: 56px; font-size: 20px; }
-.profile-skip { background: none; border: none; color: var(--grey); font-family: 'Barlow', sans-serif; font-size: 14px; text-decoration: underline; cursor: pointer; padding: 8px; }
-.profile-skip:hover { color: var(--white); }
 .profile-note { font-size: 12px; color: #8a8a8a; text-align: center; }
 .takeaway { background: var(--orange); border-radius: 3px; padding: 18px 24px; margin-bottom: 48px; font-size: 15px; line-height: 1.7; color: var(--white); }
 @media (max-width: 600px) {
@@ -377,7 +379,7 @@ html.blood-test-call .cta-default { display: none; }
         </div>
         <div class="topic-label">One last step</div>
         <h2 class="profile-title">Your report is <span class="highlight">ready</span></h2>
-        <p class="profile-sub">Answer 10 quick questions so we can read your results in context and tailor your free clarity call. Takes about 60 seconds.</p>
+        <p class="profile-sub">Answer these 10 quick questions to unlock your report. We use them to read your results in context and tailor your free clarity call. Takes about 60 seconds.</p>
       </div>
       <div class="profile-progress">
         <div class="profile-progress-text"><span id="profileCount">0 of 10 answered</span><span id="profilePct">0%</span></div>
@@ -385,8 +387,8 @@ html.blood-test-call .cta-default { display: none; }
       </div>
       <div id="profileQuestions"></div>
       <div class="profile-actions">
-        <button class="btn" type="button" onclick="finishProfile(false)">See my report →</button>
-        <button class="profile-skip" type="button" onclick="finishProfile(true)">Skip and see my report</button>
+        <div class="profile-error" id="profileError" role="alert"></div>
+        <button class="btn" type="button" onclick="finishProfile()">See my report →</button>
         <p class="profile-note">Your answers are only used to prepare your report and your call.</p>
       </div>
     </div>
@@ -961,6 +963,7 @@ function showProfile() {
       n += 1;
       const fs = document.createElement('fieldset');
       fs.className = 'profile-q';
+      fs.dataset.key = q.key;
       const legend = document.createElement('legend');
       const label = document.createElement('span');
       label.className = 'profile-q-label';
@@ -980,7 +983,10 @@ function showProfile() {
         b.addEventListener('click', () => toggleProfileOption(q, opt, opts));
         opts.appendChild(b);
       });
-      fs.append(legend, opts);
+      const missing = document.createElement('div');
+      missing.className = 'profile-q-missing';
+      missing.textContent = 'Please answer this question.';
+      fs.append(legend, opts, missing);
       sec.appendChild(fs);
     });
     root.appendChild(sec);
@@ -999,7 +1005,16 @@ function toggleProfileOption(q, opt, container) {
   container.querySelectorAll('.profile-opt').forEach(b => {
     b.setAttribute('aria-pressed', next.includes(b.textContent) ? 'true' : 'false');
   });
+  if (next.length) container.closest('.profile-q').classList.remove('missing');
   updateProfileProgress();
+  const err = document.getElementById('profileError');
+  if (err.textContent) err.textContent = remainingMessage(PROFILE_TOTAL - Object.keys(profileAnswers).length);
+}
+
+function remainingMessage(n) {
+  if (n <= 0) return '';
+  return n === 1 ? 'Please answer the remaining question to see your report.'
+    : 'Please answer the ' + n + ' remaining questions to see your report.';
 }
 
 function updateProfileProgress() {
@@ -1010,14 +1025,24 @@ function updateProfileProgress() {
   document.getElementById('profileBarFill').style.width = pct + '%';
 }
 
-function finishProfile(skipped) {
+// All questions are required before the report is shown.
+function finishProfile() {
   if (profileDone) return;
+  const unanswered = [...document.querySelectorAll('#profileQuestions .profile-q')]
+    .filter(fs => !(profileAnswers[fs.dataset.key] || []).length);
+  if (unanswered.length) {
+    unanswered.forEach(fs => fs.classList.add('missing'));
+    document.getElementById('profileError').textContent = remainingMessage(unanswered.length);
+    unanswered[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const first = unanswered[0].querySelector('.profile-opt');
+    if (first) first.focus({ preventScroll: true });
+    return;
+  }
   profileDone = true;
   const { score, tier } = scoreSummary();
-  // Whatever was answered goes to Kraya, even on skip, along with the score.
   sendKrayaProfile(profileAnswers, score, tier.label);
   if (typeof window.va === 'function') {
-    window.va('event', { name: skipped ? 'blood_test_profile_skip' : 'blood_test_profile_submit', data: { answered: Object.keys(profileAnswers).length } });
+    window.va('event', { name: 'blood_test_profile_submit', data: { answered: Object.keys(profileAnswers).length } });
   }
   buildResults();
   showPage('page-results');
