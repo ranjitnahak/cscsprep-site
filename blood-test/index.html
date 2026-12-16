@@ -8,6 +8,18 @@ document.documentElement.classList.toggle(
   /\/blood-test\/start\/?$/.test(location.pathname)
 );
 </script>
+<!-- Meta Pixel: CSCS PREP dataset (owned by the CSCSPrep.in business portfolio) -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '4126492194320560');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none" alt=""
+src="https://www.facebook.com/tr?id=4126492194320560&ev=PageView&noscript=1"></noscript>
 <!-- Open Graph / WhatsApp Preview -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cscsprep.in/blood-test">
@@ -685,6 +697,7 @@ function startOpenEntry(event) {
   userData.email = email;
   userData.whatsapp = phone;
   sendKrayaLead(name, phone);
+  if (typeof fbq === 'function') fbq('track', 'Lead', { content_name: 'Blood Test for CSCS' });
   userData.paymentMethod = 'open';
   userData.couponUsed = null;
   userData.razorpayPaymentId = null;
