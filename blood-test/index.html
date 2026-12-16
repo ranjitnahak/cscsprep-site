@@ -254,6 +254,7 @@ html.blood-test-open .payment-paid { display: none; }
       <form class="payment-box payment-open open-entry" id="openEntryForm" novalidate onsubmit="return startOpenEntry(event)">
         <input type="text" id="openName" placeholder="Your name" autocomplete="name">
         <input type="email" id="openEmail" placeholder="Email address" autocomplete="email">
+        <input type="tel" id="openPhone" placeholder="WhatsApp number (10 digits)" autocomplete="tel" inputmode="tel">
         <div class="coupon-msg" id="openEntryMsg"></div>
         <button class="btn" type="submit">Begin the diagnostic →</button>
       </form>
@@ -612,12 +613,57 @@ function startRazorpay() {
   new Razorpay(options).open();
 }
 
+// Same rules as /landing and the kraya-lead function: Indian mobile, 10 digits starting 6-9.
+function isIndianMobile(raw) {
+  const stripped = String(raw || '').replace(/[\s()[\]{}–—-]/g, '');
+  let digits;
+  if (stripped.charAt(0) === '+') {
+    if (stripped.slice(0, 3) !== '+91') return false;
+    digits = stripped.slice(3);
+  } else if (stripped.slice(0, 2) === '91' && stripped.length === 12) {
+    digits = stripped.slice(2);
+  } else if (stripped.charAt(0) === '0') {
+    digits = stripped.slice(1);
+  } else {
+    digits = stripped;
+  }
+  return /^[6-9]\d{9}$/.test(digits);
+}
+
+// Sends the lead to Kraya through the kraya-lead function. Runs in the
+// background: a failure here never stops someone from taking the test.
+function sendKrayaLead(name, phone) {
+  if (typeof CSCS_CONFIG === 'undefined' || !CSCS_CONFIG.krayaLeadEndpoint) return;
+  const utm = (window.CSCS_UTM && typeof window.CSCS_UTM.get === 'function') ? window.CSCS_UTM.get() : {};
+  try {
+    fetch(CSCS_CONFIG.krayaLeadEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        form: 'blood_test',
+        name: name,
+        phone: phone,
+        course: 'CSCS',
+        utm_source: utm.utm_source || '',
+        utm_medium: utm.utm_medium || '',
+        utm_campaign: utm.utm_campaign || '',
+        landing_page: window.location.pathname,
+        website: '',
+      }),
+    }).catch(function (err) { console.error('Kraya lead failed:', err); });
+  } catch (err) {
+    console.error('Kraya lead failed:', err);
+  }
+}
+
 function startOpenEntry(event) {
   if (event) event.preventDefault();
   const name = document.getElementById('openName').value.trim();
   const email = document.getElementById('openEmail').value.trim();
+  const phone = document.getElementById('openPhone').value.trim();
   const msg = document.getElementById('openEntryMsg');
-  if (!name) {
+  if (name.length < 2 || name.length > 100) {
     msg.textContent = 'Please enter your name.';
     msg.className = 'coupon-msg err';
     return false;
@@ -627,12 +673,18 @@ function startOpenEntry(event) {
     msg.className = 'coupon-msg err';
     return false;
   }
+  if (!isIndianMobile(phone)) {
+    msg.textContent = 'Please enter a 10-digit WhatsApp number.';
+    msg.className = 'coupon-msg err';
+    return false;
+  }
   msg.textContent = '';
   msg.className = 'coupon-msg';
   userData.firstName = name;
   userData.lastName = '';
   userData.email = email;
-  userData.whatsapp = '';
+  userData.whatsapp = phone;
+  sendKrayaLead(name, phone);
   userData.paymentMethod = 'open';
   userData.couponUsed = null;
   userData.razorpayPaymentId = null;
@@ -891,6 +943,8 @@ document.getElementById('whatsappCta')?.addEventListener('click', function () {
 </script>
 <script src="/assets/js/include-partials.js"></script>
 <script src="/assets/js/coach-carousel.js"></script>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/utm-capture.js"></script>
 <script>
   window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>

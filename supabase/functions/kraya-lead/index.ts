@@ -15,6 +15,7 @@ const ALLOWED_ORIGINS = new Set([
 
 const FORMS = {
   landing: { source: "landing", kraya: { course: true } },
+  blood_test: { source: "blood_test", kraya: { course: true } },
 } as const;
 
 type FormKey = keyof typeof FORMS;
