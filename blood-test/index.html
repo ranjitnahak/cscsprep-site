@@ -7,6 +7,12 @@ document.documentElement.classList.toggle(
   'blood-test-open',
   /\/blood-test\/start\/?$/.test(location.pathname)
 );
+// ?call=1 swaps the results CTA from "send your score on WhatsApp" to
+// "book a clarity call". Links without it keep the WhatsApp CTA.
+document.documentElement.classList.toggle(
+  'blood-test-call',
+  new URLSearchParams(location.search).get('call') === '1'
+);
 </script>
 <!-- Meta Pixel: CSCS PREP dataset (owned by the CSCSPrep.in business portfolio) -->
 <script>
@@ -220,6 +226,14 @@ html.blood-test-open .payment-paid { display: none; }
 .btn-cta-whatsapp svg { width: 22px; height: 22px; flex-shrink: 0; }
 .btn-cta-whatsapp:hover { opacity: .92; transform: translateY(-2px); box-shadow: 0 12px 36px rgba(37, 211, 102, 0.5); }
 .btn-cta-whatsapp:active { opacity: 1; transform: translateY(1px); box-shadow: 0 4px 16px rgba(37, 211, 102, 0.3); }
+/* ?call=1 variant: booking button first, WhatsApp as a small text link */
+html:not(.blood-test-call) .cta-call { display: none; }
+html.blood-test-call .cta-default { display: none; }
+.btn-cta-book { background: var(--orange); box-shadow: 0 8px 28px rgba(244, 81, 30, 0.35); }
+.btn-cta-book:hover { box-shadow: 0 12px 36px rgba(244, 81, 30, 0.5); }
+.btn-cta-book:active { box-shadow: 0 4px 16px rgba(244, 81, 30, 0.3); }
+.cta-alt { margin-top: 18px; font-size: 14px; color: var(--grey); }
+.cta-alt a { color: var(--white); text-decoration: underline; text-underline-offset: 3px; }
 .takeaway { background: var(--orange); border-radius: 3px; padding: 18px 24px; margin-bottom: 48px; font-size: 15px; line-height: 1.7; color: var(--white); }
 @media (max-width: 600px) {
   .cta-section { padding: 36px 20px 32px; }
@@ -359,20 +373,33 @@ html.blood-test-open .payment-paid { display: none; }
       <!-- CTA -->
       <div class="cta-section">
         <div class="topic-label">Last Step</div>
-        <div class="cta-title">Send Me Your<br><span class="highlight">Score.</span></div>
-        <p class="cta-body">Tap the button below. Your score is already filled in. Just hit send and I'll personally review your results.</p>
+        <div class="cta-default">
+          <div class="cta-title">Send Me Your<br><span class="highlight">Score.</span></div>
+          <p class="cta-body">Tap the button below. Your score is already filled in. Just hit send and I'll personally review your results.</p>
+        </div>
+        <div class="cta-call">
+          <div class="cta-title">Book Your Free<br><span class="highlight">Clarity Call.</span></div>
+          <p class="cta-body">Pick a time that suits you. We'll go through your results together and map out exactly what to study first.</p>
+        </div>
         <div class="cta-arrow" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 4v14"/>
             <path d="M6 13l6 6 6-6"/>
           </svg>
         </div>
-        <a class="btn-cta-whatsapp" id="whatsappCta" href="https://wa.me/918595922143?text=Hey%20Ranjit%2C%20I%20took%20the%20CSCS%20blood%20test%20and%20I'd%20like%20to%20discuss%20my%20results%20with%20you." target="_blank" rel="noopener noreferrer">
+        <a class="btn-cta-whatsapp cta-default" id="whatsappCta" href="https://wa.me/918595922143?text=Hey%20Ranjit%2C%20I%20took%20the%20CSCS%20blood%20test%20and%20I'd%20like%20to%20discuss%20my%20results%20with%20you." target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path fill="currentColor" d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.33.16 11.89c0 2.1.55 4.14 1.59 5.95L0 24l6.3-1.65a11.9 11.9 0 0 0 5.76 1.47h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.16-3.45-8.44zM12.07 21.3h-.01a9.86 9.86 0 0 1-5.02-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.9-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.98c0 5.45-4.44 9.89-9.9 9.89zm5.42-7.4c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.96-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.05-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.06 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.69.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/>
           </svg>
           Message Ranjit on WhatsApp
         </a>
+        <a class="btn-cta-whatsapp btn-cta-book cta-call" id="bookCallCta" href="https://cal.id/ranjit-nahak/cscs-clarity-call?layout=month&amp;duration=60" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+          Book my free clarity call
+        </a>
+        <p class="cta-alt cta-call">Prefer WhatsApp? <a id="whatsappAltLink" href="https://wa.me/918595922143?text=Hey%20Ranjit%2C%20I%20took%20the%20CSCS%20blood%20test%20and%20I'd%20like%20to%20discuss%20my%20results%20with%20you." target="_blank" rel="noopener noreferrer">Send Ranjit your score</a></p>
       </div>
     </div>
   </div>
@@ -897,6 +924,8 @@ function buildResults() {
       ? `Hey Ranjit, I took the CSCS blood test and I got this score: ${scoreLabel}. Looking forward to discussing the results with you.`
       : "Hey Ranjit, I took the CSCS blood test and I'd like to discuss my results with you.";
     waBtn.href = `https://wa.me/918595922143?text=${encodeURIComponent(message)}`;
+    const waAlt = document.getElementById('whatsappAltLink');
+    if (waAlt) waAlt.href = waBtn.href;
     if (scoreLabel) waBtn.dataset.score = scoreLabel;
     else delete waBtn.dataset.score;
   }
@@ -945,6 +974,11 @@ function buildResults() {
     gapEl.innerHTML = `<div class="takeaway"><strong>No critical gaps identified.</strong> Your fundamentals are solid across all domains. The next step is sharpening exam strategy and precision — exactly what the prep course final review module covers.</div>`;
   }
 }
+
+document.getElementById('bookCallCta')?.addEventListener('click', function () {
+  if (typeof window.va === 'function') window.va('event', { name: 'blood_test_book_call_click' });
+  if (typeof fbq === 'function') fbq('trackCustom', 'BookCallClick', { content_name: 'Blood Test for CSCS' });
+});
 
 document.getElementById('whatsappCta')?.addEventListener('click', function () {
   if (typeof window.va !== 'function') return;
