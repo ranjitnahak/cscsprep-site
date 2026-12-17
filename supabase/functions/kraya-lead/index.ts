@@ -113,6 +113,7 @@ interface KrayaLeadBody {
   form?: unknown;
   name?: unknown;
   phone?: unknown;
+  email?: unknown;
   course?: unknown;
   utm_source?: unknown;
   utm_medium?: unknown;
@@ -184,6 +185,14 @@ function optionalText(value: unknown): string | null {
   return trimmed ? trimmed : null;
 }
 
+// Email is optional on every form. A missing or malformed address is
+// dropped, never a reason to reject the lead.
+function normalizeEmail(value: unknown): string | null {
+  const email = optionalText(value)?.toLowerCase() ?? null;
+  if (!email || email.length > 254) return null;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+}
+
 function normalizePhone(raw: string): string | null {
   const stripped = raw.replace(/[\s()[\]{}–—-]/g, "");
   if (stripped.startsWith("+")) {
@@ -241,6 +250,7 @@ async function syncKraya(
   fields: {
     name: string;
     phone: string;
+    email: string;
     course: string;
     landingPage: string;
     utmSource: string;
@@ -259,6 +269,7 @@ async function syncKraya(
       name: fields.name,
       phone: fields.phone,
     };
+    if (fields.email) payload.email = fields.email;
     if (formConfig.kraya.course && fields.course) payload.Course = fields.course;
     // Kraya takes any other custom attribute and shows it on the lead.
     if (fields.utmSource) payload["UTM source"] = fields.utmSource;
@@ -385,6 +396,7 @@ Deno.serve(async (req) => {
     return jsonResponse(req, { error: "Phone is invalid" }, 400);
   }
 
+  const email = normalizeEmail(body.email);
   const course = typeof body.course === "string" ? body.course.trim() : "";
   const utmSource = optionalText(body.utm_source);
   const utmMedium = optionalText(body.utm_medium);
@@ -424,6 +436,7 @@ Deno.serve(async (req) => {
       .insert({
         name,
         phone,
+        email,
         source: formConfig.source,
         utm_source: utmSource,
         utm_medium: utmMedium,
@@ -449,6 +462,7 @@ Deno.serve(async (req) => {
     EdgeRuntime.waitUntil(syncKraya(supabase, formKey, leadId, formConfig, {
       name,
       phone,
+      email: email ?? "",
       course,
       landingPage: landingPage ?? "",
       utmSource: utmSource ?? "",

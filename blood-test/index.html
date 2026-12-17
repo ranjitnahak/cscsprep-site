@@ -726,7 +726,7 @@ function isIndianMobile(raw) {
 
 // Sends the lead to Kraya through the kraya-lead function. Runs in the
 // background: a failure here never stops someone from taking the test.
-function sendKrayaLead(name, phone) {
+function sendKrayaLead(name, phone, email) {
   if (typeof CSCS_CONFIG === 'undefined' || !CSCS_CONFIG.krayaLeadEndpoint) return;
   const utm = (window.CSCS_UTM && typeof window.CSCS_UTM.get === 'function') ? window.CSCS_UTM.get() : {};
   try {
@@ -738,6 +738,7 @@ function sendKrayaLead(name, phone) {
         form: 'blood_test',
         name: name,
         phone: phone,
+        email: email || '',
         course: 'CSCS',
         utm_source: utm.utm_source || '',
         utm_medium: utm.utm_medium || '',
@@ -778,7 +779,7 @@ function startOpenEntry(event) {
   userData.lastName = '';
   userData.email = email;
   userData.whatsapp = phone;
-  sendKrayaLead(name, phone);
+  sendKrayaLead(name, phone, email);
   if (typeof fbq === 'function') fbq('track', 'Lead', { content_name: 'Blood Test for CSCS' });
   userData.paymentMethod = 'open';
   userData.couponUsed = null;
@@ -1067,6 +1068,7 @@ function sendKrayaProfile(profile, score, tierLabel) {
         form: 'blood_test_profile',
         name: name,
         phone: userData.whatsapp,
+        email: userData.email || '',
         course: 'CSCS',
         profile: profile,
         score: score,
