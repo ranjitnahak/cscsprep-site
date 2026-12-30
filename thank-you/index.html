@@ -18,9 +18,18 @@
   n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
   t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
   document,'script','https://connect.facebook.net/en_US/fbevents.js');
-  fbq('init', '4126492194320560');
-  fbq('track', 'PageView');
-  fbq('track', 'Lead');
+  // The booking page runs inside a frame on /book. Reopen this page full size,
+  // and count the visit there, not in the frame.
+  if (window.top !== window.self) {
+    window.top.location.replace(window.location.href);
+  } else {
+    fbq('init', '4126492194320560');
+    fbq('track', 'PageView');
+    // Kraya bookings arrive with ?from=kraya. Their form already counted the lead,
+    // so this counts the booked call instead of a second lead.
+    var fromKraya = new URLSearchParams(location.search).get('from') === 'kraya';
+    fbq('track', fromKraya ? 'Schedule' : 'Lead');
+  }
   </script>
   <noscript><img height="1" width="1" style="display:none" alt=""
   src="https://www.facebook.com/tr?id=4126492194320560&ev=PageView&noscript=1"></noscript>

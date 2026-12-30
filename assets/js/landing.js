@@ -1,9 +1,10 @@
 // CSCS Prep — landing page interactions and lead form.
 
 (function () {
-  var SUBMIT_LABEL = 'Book my free call';
   var NAME_ERROR = 'Please enter your name (2-100 characters).';
   var PHONE_ERROR = 'Please enter a 10-digit WhatsApp number.';
+  var EMAIL_ERROR = 'Please enter a valid email address.';
+  var CHOICE_ERROR = 'Please choose at least one.';
   var CHECK_ERROR = 'Please check your name and WhatsApp number.';
   var GENERIC_ERROR = 'Something went wrong. Please try again.';
 
@@ -13,12 +14,22 @@
   var leadForm = document.getElementById('leadForm');
   var leadName = document.getElementById('lead-name');
   var leadPhone = document.getElementById('lead-phone');
+  var leadEmail = document.getElementById('lead-email');
   var leadWebsite = document.getElementById('lead-website');
   var leadError = document.getElementById('lead-error');
   var leadSubmit = document.getElementById('lead-submit');
   var videoModal = document.getElementById('videoModal');
   var videoFrame = document.getElementById('videoFrame');
   var videoModalClose = document.getElementById('videoModalClose');
+
+  var qProgress = document.getElementById('qProgress');
+  var qBack = document.getElementById('qBack');
+  var qBook = document.getElementById('qBook');
+
+  var NOT_PREPARING = 'Not preparing for CSCS';
+  var STEPS = ['name', 'role', 'challenges', 'exam_timeline', 'phone', 'email', 'done'];
+  var answers = {};
+  var currentStep = 'name';
 
   var formOpener = null;
   var isSubmitting = false;
@@ -110,7 +121,7 @@
     formModal.classList.add('active');
     formModal.setAttribute('aria-hidden', 'false');
     lockScroll();
-    if (leadName) leadName.focus();
+    showStep(currentStep);
   }
 
   function closeFormModal() {
@@ -124,11 +135,130 @@
     formOpener = null;
   }
 
+  function stepEl(step) {
+    return leadForm ? leadForm.querySelector('[data-step="' + step + '"]') : null;
+  }
+
+  // People who aren't preparing for the exam aren't asked when they'll take it.
+  function activeSteps() {
+    var notPreparing = (answers.challenges || []).indexOf(NOT_PREPARING) !== -1;
+    return STEPS.filter(function (step) {
+      return !(step === 'exam_timeline' && notPreparing);
+    });
+  }
+
+  function showStep(step) {
+    var steps = activeSteps();
+    var index = steps.indexOf(step);
+    currentStep = step;
+    clearLeadError();
+    leadForm.querySelectorAll('.q-step').forEach(function (el) {
+      el.hidden = el.getAttribute('data-step') !== step;
+    });
+
+    var isChoice = step === 'role' || step === 'exam_timeline';
+    if (qProgress) qProgress.style.width = Math.round((index / (steps.length - 1)) * 100) + '%';
+    if (qBack) qBack.hidden = index === 0 || step === 'done';
+    leadSubmit.hidden = step === 'done' || (isChoice && !answers[step]);
+    updateSubmitLabel();
+
+    var el = stepEl(step);
+    var target = el.querySelector('input') || el.querySelector('h2');
+    if (target) target.focus();
+  }
+
+  function moveStep(offset) {
+    var steps = activeSteps();
+    showStep(steps[steps.indexOf(currentStep) + offset]);
+  }
+
+  function updateSubmitLabel() {
+    if (!leadSubmit) return;
+    if (isSubmitting) leadSubmit.textContent = 'Sending...';
+    else leadSubmit.textContent = currentStep === 'email' ? 'Finish' : 'OK';
+  }
+
   function setSubmitLoading(loading) {
     isSubmitting = loading;
-    if (!leadSubmit) return;
-    leadSubmit.disabled = loading;
-    leadSubmit.textContent = loading ? 'Sending...' : SUBMIT_LABEL;
+    if (leadSubmit) leadSubmit.disabled = loading;
+    if (qBack) qBack.disabled = loading;
+    updateSubmitLabel();
+  }
+
+  function setupOptions(group) {
+    var key = group.getAttribute('data-question');
+    var multi = group.hasAttribute('data-multi');
+    var buttons = Array.prototype.slice.call(group.querySelectorAll('.q-option'));
+
+    function valueOf(button) {
+      return button.getAttribute('data-value');
+    }
+
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (isSubmitting) return;
+        clearLeadError();
+        var value = valueOf(button);
+        var picked = multi ? answers[key] || [] : [];
+        if (picked.indexOf(value) !== -1) {
+          picked = picked.filter(function (v) { return v !== value; });
+        } else if (value === NOT_PREPARING) {
+          picked = [value];
+        } else {
+          picked = picked.filter(function (v) { return v !== NOT_PREPARING; }).concat(value);
+        }
+        answers[key] = picked;
+        buttons.forEach(function (b) {
+          var on = picked.indexOf(valueOf(b)) !== -1;
+          b.classList.toggle('selected', on);
+          if (multi) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        if (!multi) moveStep(1);
+      });
+    });
+  }
+
+  // Returns an error message, or '' when the current answer is fine.
+  function checkStep() {
+    if (currentStep === 'name') {
+      var name = leadName.value.trim();
+      if (name.length < 2 || name.length > 100) return NAME_ERROR;
+      leadForm.querySelectorAll('[data-first-name]').forEach(function (el) {
+        el.textContent = name.split(/\s+/)[0];
+      });
+    }
+    var isQuestion = stepEl(currentStep).querySelector('[data-question]');
+    if (isQuestion && !(answers[currentStep] || []).length) return CHOICE_ERROR;
+    if (currentStep === 'phone' && !isIndianMobile(leadPhone.value.trim())) return PHONE_ERROR;
+    if (currentStep === 'email') {
+      var email = leadEmail.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return EMAIL_ERROR;
+    }
+    return '';
+  }
+
+  function onNext(event) {
+    event.preventDefault();
+    if (isSubmitting || currentStep === 'done') return;
+    clearLeadError();
+    var error = checkStep();
+    if (error) {
+      showLeadError(error);
+      var input = stepEl(currentStep).querySelector('input');
+      if (input) input.focus();
+      return;
+    }
+    if (currentStep === 'email') submitLead();
+    else moveStep(1);
+  }
+
+  // Only the questions this person was actually shown.
+  function profileAnswers() {
+    var profile = {};
+    activeSteps().forEach(function (step) {
+      if (answers[step]) profile[step] = answers[step];
+    });
+    return profile;
   }
 
   function utmValue(key) {
@@ -137,24 +267,9 @@
     return typeof stored[key] === 'string' ? stored[key] : '';
   }
 
-  async function submitLead(event) {
-    event.preventDefault();
-    if (isSubmitting) return;
-    clearLeadError();
-
-    var name = leadName ? leadName.value.trim() : '';
-    var phone = leadPhone ? leadPhone.value.trim() : '';
-
-    if (name.length < 2 || name.length > 100) {
-      showLeadError(NAME_ERROR);
-      if (leadName) leadName.focus();
-      return;
-    }
-    if (!isIndianMobile(phone)) {
-      showLeadError(PHONE_ERROR);
-      if (leadPhone) leadPhone.focus();
-      return;
-    }
+  async function submitLead() {
+    var name = leadName.value.trim();
+    var phone = leadPhone.value.trim();
 
     if (typeof CSCS_CONFIG === 'undefined' || !CSCS_CONFIG.krayaLeadEndpoint) {
       showLeadError(GENERIC_ERROR);
@@ -171,6 +286,8 @@
           form: 'landing',
           name: name,
           phone: phone,
+          email: leadEmail.value.trim(),
+          profile: profileAnswers(),
           course: 'CSCS',
           utm_source: utmValue('utm_source'),
           utm_medium: utmValue('utm_medium'),
@@ -188,7 +305,9 @@
       }
 
       if (res.status === 200 && data && data.ok === true) {
-        window.location.href = '/clarity-call';
+        if (typeof fbq === 'function') fbq('track', 'Lead', { content_name: 'Landing page' });
+        setSubmitLoading(false);
+        showStep('done');
         return;
       }
 
@@ -215,10 +334,16 @@
     });
   }
   if (leadForm) {
-    leadForm.addEventListener('submit', submitLead);
+    leadForm.addEventListener('submit', onNext);
+    leadForm.querySelectorAll('[data-question]').forEach(setupOptions);
   }
   if (leadName) leadName.addEventListener('input', clearLeadError);
   if (leadPhone) leadPhone.addEventListener('input', clearLeadError);
+  if (leadEmail) leadEmail.addEventListener('input', clearLeadError);
+  if (qBack) qBack.addEventListener('click', function () { moveStep(-1); });
+  if (qBook && typeof CSCS_CONFIG !== 'undefined' && CSCS_CONFIG.krayaBookingLink) {
+    qBook.href = CSCS_CONFIG.krayaBookingLink;
+  }
 
   window.addEventListener('scroll', function () {
     if (!nav) return;

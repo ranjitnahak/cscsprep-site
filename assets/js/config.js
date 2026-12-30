@@ -9,6 +9,7 @@ const CSCS_CONFIG = {
   ranjitWhatsAppNumber: '918595922143',
   instagramUrl: 'https://www.instagram.com/cscsprep/',
   calLink: 'https://cal.id/ranjit-nahak/cscs-clarity-call',
+  krayaBookingLink: '/book',
   enrolLeadEndpoint: 'https://ehvuneluhyxpoiucyigw.supabase.co/functions/v1/enrol-lead',
   rebookEndpoint: 'https://ehvuneluhyxpoiucyigw.supabase.co/functions/v1/rebook-call',
   krayaLeadEndpoint: 'https://ehvuneluhyxpoiucyigw.supabase.co/functions/v1/kraya-lead',

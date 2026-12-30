@@ -26,7 +26,8 @@ type FormKey = keyof typeof FORMS;
 type FormConfig = (typeof FORMS)[FormKey];
 type ServiceClient = ReturnType<typeof createClient>;
 
-// The qualifying questions asked after the Blood Test. Same wording and
+// The qualifying questions asked after the Blood Test. The landing form asks
+// some of them. Same wording and
 // options as the courses.cscsprep.in landing-page form. `label` is the
 // attribute name the answer gets in Kraya; answers outside `options` are
 // dropped.
@@ -403,9 +404,9 @@ Deno.serve(async (req) => {
   const utmCampaign = optionalText(body.utm_campaign);
   const landingPage = optionalText(body.landing_page);
 
-  // Only the post-test form carries answers and a score.
+  // Only the post-test form carries a score. The landing form carries answers too.
   const isProfile = formKey === "blood_test_profile";
-  const profile = isProfile
+  const profile = isProfile || formKey === "landing"
     ? cleanProfile(body.profile)
     : { answers: {}, attributes: {} as Record<string, string> };
   const score = isProfile && typeof body.score === "number" &&
