@@ -414,6 +414,7 @@ Deno.serve(async (req) => {
     : null;
   const tier = isProfile ? optionalText(body.tier)?.slice(0, 40) ?? null : null;
   const krayaAttributes: Record<string, string> = { ...profile.attributes };
+  if (isProfile) krayaAttributes["Blood test status"] = "Completed";
   if (score !== null) krayaAttributes["Blood test score"] = `${score}/20`;
   if (tier) krayaAttributes["Blood test tier"] = tier;
 
@@ -453,6 +454,20 @@ Deno.serve(async (req) => {
     }
 
     leadId = String(lead.id);
+
+    // Kraya follows up with people who start the test but never finish it.
+    // Someone who finished before and is retaking it stays "Completed".
+    if (formKey === "blood_test") {
+      const { data: finished, error: finishedError } = await supabase
+        .from("leads")
+        .select("id")
+        .eq("phone", phone)
+        .eq("source", FORMS.blood_test_profile.source)
+        .limit(1);
+      if (!finishedError && !finished?.length) {
+        krayaAttributes["Blood test status"] = "Started";
+      }
+    }
   } catch {
     console.error("kraya-lead", formKey, 500);
     return jsonResponse(req, { error: "Failed to save lead" }, 500);

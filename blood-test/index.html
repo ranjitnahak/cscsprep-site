@@ -116,6 +116,7 @@ html.blood-test-open .payment-paid { display: none; }
 .coupon-row .btn-apply { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; background: var(--dark3); color: var(--grey); border: 1px solid #333; padding: 12px 20px; border-radius: 3px; cursor: pointer; white-space: nowrap; transition: all .2s; }
 .coupon-row .btn-apply:hover { border-color: var(--orange); color: var(--orange); }
 .coupon-msg { font-size: 13px; margin-top: 8px; text-align: left; min-height: 18px; }
+.wa-note { font-size: 13px; line-height: 1.4; margin-top: 8px; text-align: left; opacity: .7; }
 .coupon-msg.ok { color: var(--green); }
 .coupon-msg.err { color: var(--red); }
 
@@ -310,6 +311,7 @@ html.blood-test-call .cta-default { display: none; }
         <input type="text" id="openName" placeholder="Your name" autocomplete="name">
         <input type="email" id="openEmail" placeholder="Email address" autocomplete="email">
         <input type="tel" id="openPhone" placeholder="WhatsApp number (10 digits)" autocomplete="tel" inputmode="tel">
+        <p class="wa-note">We'll send your results and prep guidance on WhatsApp.</p>
         <div class="coupon-msg" id="openEntryMsg"></div>
         <button class="btn" type="submit">Begin the diagnostic →</button>
       </form>
@@ -345,7 +347,7 @@ html.blood-test-call .cta-default { display: none; }
       </div>
       <div class="tf-step" id="tf-4">
         <div class="tf-q">Your <span class="highlight">WhatsApp</span> number?</div>
-        <div class="tf-hint">In case Ranjit wants to follow up on your results directly.</div>
+        <div class="tf-hint">We'll send your results and prep guidance on WhatsApp.</div>
         <input class="tf-input" type="tel" id="inp-whatsapp" placeholder="+91 98765 43210" autocomplete="off">
         <div class="tf-error" id="err-whatsapp"></div>
         <button class="btn" onclick="tfNext(4)">Start the Diagnostic →</button>
