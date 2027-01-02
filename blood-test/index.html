@@ -3,10 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <script>
-document.documentElement.classList.toggle(
-  'blood-test-open',
-  /\/blood-test\/start\/?$/.test(location.pathname)
-);
 // ?call=1 swaps the results CTA from "send your score on WhatsApp" to
 // "book a clarity call". Links without it keep the WhatsApp CTA.
 document.documentElement.classList.toggle(
@@ -44,7 +40,6 @@ src="https://www.facebook.com/tr?id=4126492194320560&ev=PageView&noscript=1"></n
 <title>The Blood Test for CSCS</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@300;400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/meet-coach.css">
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <style>
 :root {
@@ -83,38 +78,14 @@ body { font-family: 'Barlow', sans-serif; background: var(--dark); color: var(--
 .stat-box .stat-value { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 32px; color: var(--orange); }
 .stat-box .stat-label { font-size: 11px; color: var(--grey); text-transform: uppercase; letter-spacing: 3px; margin-top: 4px; }
 .payment-box { background: var(--dark2); border: 1px solid #2a2a2a; border-radius: 4px; padding: 32px; margin-bottom: 24px; }
-html:not(.blood-test-open) .payment-open { display: none; }
-html.blood-test-open .payment-paid { display: none; }
 .open-entry { display: flex; flex-direction: column; gap: 12px; text-align: left; }
 .open-entry input { width: 100%; background: var(--dark3); border: 1px solid #333; color: var(--white); font-family: 'Barlow', sans-serif; font-size: 16px; padding: 14px 16px; border-radius: 3px; outline: none; transition: border-color .2s; }
 .open-entry input:focus { border-color: var(--orange); }
 .open-entry input::placeholder { color: #555; }
 .open-entry .btn { margin-top: 8px; }
-.price-row { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 24px; }
-.price-main { font-family: 'Barlow Condensed', sans-serif; font-weight: 900; font-size: 52px; color: var(--orange); }
-.price-was {
-  text-decoration: line-through;
-  color: var(--grey);
-  font-weight: 600;
-  font-size: 0.55em;
-  margin-right: 10px;
-  opacity: 0.7;
-}
-.btn .price-was {
-  font-size: inherit;
-  margin-right: 6px;
-  opacity: 0.85;
-}
-.price-sub { font-size: 13px; color: var(--grey); text-align: left; line-height: 1.5; }
 .btn { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 16px; letter-spacing: 2px; text-transform: uppercase; background: var(--orange); color: var(--white); border: none; padding: 16px 40px; border-radius: 3px; cursor: pointer; transition: opacity .2s, transform .15s; width: 100%; }
 .btn:hover { opacity: .85; transform: translateY(-1px); }
 .btn:disabled { opacity: .3; cursor: not-allowed; transform: none; }
-.coupon-row { display: flex; gap: 10px; margin-top: 20px; }
-.coupon-row input { flex: 1; background: var(--dark3); border: 1px solid #333; color: var(--white); font-family: 'Barlow', sans-serif; font-size: 14px; padding: 12px 16px; border-radius: 3px; outline: none; transition: border-color .2s; }
-.coupon-row input:focus { border-color: var(--orange); }
-.coupon-row input::placeholder { color: #555; }
-.coupon-row .btn-apply { font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; background: var(--dark3); color: var(--grey); border: 1px solid #333; padding: 12px 20px; border-radius: 3px; cursor: pointer; white-space: nowrap; transition: all .2s; }
-.coupon-row .btn-apply:hover { border-color: var(--orange); color: var(--orange); }
 .coupon-msg { font-size: 13px; margin-top: 8px; text-align: left; min-height: 18px; }
 .wa-note { font-size: 13px; line-height: 1.4; margin-top: 8px; text-align: left; opacity: .7; }
 .coupon-msg.ok { color: var(--green); }
@@ -292,22 +263,7 @@ html.blood-test-call .cta-default { display: none; }
         <div class="stat-box"><div class="stat-value">6</div><div class="stat-label">Domains</div></div>
         <div class="stat-box"><div class="stat-value">~12 min</div><div class="stat-label">Duration</div></div>
       </div>
-      <div class="payment-box payment-paid">
-        <div class="price-row">
-          <div class="price-main">
-            <span class="price-was">₹799</span>
-            <span class="price-now">₹499</span>
-          </div>
-          <div class="price-sub">One-time access<br>Full personalised report included</div>
-        </div>
-        <button class="btn" onclick="startRazorpay()">Pay <span class="price-was">₹799</span> ₹499 &amp; Begin →</button>
-        <div class="coupon-row">
-          <input type="text" id="couponInput" placeholder="Have a coupon code?">
-          <button class="btn-apply" onclick="applyCoupon()">Apply</button>
-        </div>
-        <div class="coupon-msg" id="couponMsg"></div>
-      </div>
-      <form class="payment-box payment-open open-entry" id="openEntryForm" novalidate onsubmit="return startOpenEntry(event)">
+      <form class="payment-box open-entry" id="openEntryForm" novalidate onsubmit="return startOpenEntry(event)">
         <input type="text" id="openName" placeholder="Your name" autocomplete="name">
         <input type="email" id="openEmail" placeholder="Email address" autocomplete="email">
         <input type="tel" id="openPhone" placeholder="WhatsApp number (10 digits)" autocomplete="tel" inputmode="tel">
@@ -319,44 +275,7 @@ html.blood-test-call .cta-default { display: none; }
   </div>
 </div>
 
-<!-- PAGE 2: TYPEFORM DETAILS -->
-<div class="page" id="page-details">
-  <div class="typeform-page">
-    <div class="typeform-inner">
-      <div class="tf-progress-bar">
-        <div class="tf-progress-fill" id="tfProgressFill" style="width:25%"></div>
-      </div>
-      <div class="tf-step active" id="tf-1">
-        <div class="tf-q">What's your <span class="highlight">first name?</span></div>
-        <input class="tf-input" type="text" id="inp-firstName" placeholder="First name" autocomplete="off">
-        <div class="tf-error" id="err-firstName"></div>
-        <button class="btn" onclick="tfNext(1)">Continue →</button>
-      </div>
-      <div class="tf-step" id="tf-2">
-        <div class="tf-q">And your <span class="highlight">last name?</span></div>
-        <input class="tf-input" type="text" id="inp-lastName" placeholder="Last name" autocomplete="off">
-        <div class="tf-error" id="err-lastName"></div>
-        <button class="btn" onclick="tfNext(2)">Continue →</button>
-      </div>
-      <div class="tf-step" id="tf-3">
-        <div class="tf-q">Your <span class="highlight">email</span> address?</div>
-        <div class="tf-hint">Your personalised report will be tied to this.</div>
-        <input class="tf-input" type="email" id="inp-email" placeholder="you@example.com" autocomplete="off">
-        <div class="tf-error" id="err-email"></div>
-        <button class="btn" onclick="tfNext(3)">Continue →</button>
-      </div>
-      <div class="tf-step" id="tf-4">
-        <div class="tf-q">Your <span class="highlight">WhatsApp</span> number?</div>
-        <div class="tf-hint">We'll send your results and prep guidance on WhatsApp.</div>
-        <input class="tf-input" type="tel" id="inp-whatsapp" placeholder="+91 98765 43210" autocomplete="off">
-        <div class="tf-error" id="err-whatsapp"></div>
-        <button class="btn" onclick="tfNext(4)">Start the Diagnostic →</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- PAGE 3: QUIZ -->
+<!-- PAGE 2: QUIZ -->
 <div class="page" id="page-quiz">
   <div class="quiz-page">
     <div class="quiz-inner">
@@ -370,7 +289,7 @@ html.blood-test-call .cta-default { display: none; }
   </div>
 </div>
 
-<!-- PAGE 4: PROFILE (after the test, before the report) -->
+<!-- PAGE 3: PROFILE (after the test, before the report) -->
 <div class="page" id="page-profile">
   <div class="profile-page">
     <div class="profile-inner">
@@ -397,7 +316,7 @@ html.blood-test-call .cta-default { display: none; }
   </div>
 </div>
 
-<!-- PAGE 5: RESULTS -->
+<!-- PAGE 4: RESULTS -->
 <div class="page" id="page-results">
   <div class="results-page">
     <div class="results-inner">
@@ -643,7 +562,7 @@ const IMG = {
 };
 
 // State
-let userData = { firstName:'', lastName:'', email:'', whatsapp:'', paymentMethod:'razorpay', couponUsed:null, razorpayPaymentId:null };
+let userData = { firstName:'', lastName:'', email:'', whatsapp:'', paymentMethod:'open', couponUsed:null, razorpayPaymentId:null };
 let currentQ = 0;
 let answers = {};
 let selectedOpt = null;
@@ -654,59 +573,6 @@ function showPage(id) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   window.scrollTo(0,0);
-}
-
-// Payment
-async function applyCoupon() {
-  const code = document.getElementById('couponInput').value.trim();
-  const msg  = document.getElementById('couponMsg');
-  if (!code) { msg.textContent = 'Please enter a coupon code.'; msg.className = 'coupon-msg err'; return; }
-  msg.textContent = 'Checking...'; msg.className = 'coupon-msg';
-  try {
-    const res = await fetch('https://ehvuneluhyxpoiucyigw.supabase.co/functions/v1/validate-coupon', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer sb_publishable_nJSi1W_VIeM904W3WnNKzw_1YGbKn8A',
-        'apikey': 'sb_publishable_nJSi1W_VIeM904W3WnNKzw_1YGbKn8A'
-      },
-      body: JSON.stringify({
-        coupon_code: code,
-        product_slug: 'question_bank_cscs',
-        duration_days: null
-      })
-    });
-    const data = await res.json();
-    if (data.valid) {
-      userData.couponUsed = code.toUpperCase().trim();
-      userData.paymentMethod = 'coupon';
-      msg.textContent = '✓ Coupon applied — access unlocked!';
-      msg.className = 'coupon-msg ok';
-      setTimeout(() => showPage('page-details'), 900);
-    } else {
-      msg.textContent = data.error || 'Invalid coupon code. Please try again.';
-      msg.className = 'coupon-msg err';
-    }
-  } catch(e) {
-    msg.textContent = 'Could not verify coupon. Please try again.';
-    msg.className = 'coupon-msg err';
-  }
-}
-document.getElementById('couponInput').addEventListener('keydown', e => { if (e.key === 'Enter') applyCoupon(); });
-
-function startRazorpay() {
-  const options = {
-    key: 'rzp_live_SoTN0mSsmFt2bz',
-    amount: 49900, currency: 'INR',
-    name: 'CSCS Prep', description: 'The Blood Test for CSCS',
-    handler: function(response) {
-      userData.paymentMethod = 'razorpay';
-      userData.razorpayPaymentId = response.razorpay_payment_id || '';
-      showPage('page-details');
-    },
-    theme: { color: '#F4511E' },
-  };
-  new Razorpay(options).open();
 }
 
 // Same rules as /landing and the kraya-lead function: Indian mobile, 10 digits starting 6-9.
@@ -783,40 +649,10 @@ function startOpenEntry(event) {
   userData.whatsapp = phone;
   sendKrayaLead(name, phone, email);
   if (typeof fbq === 'function') fbq('track', 'Lead', { content_name: 'Blood Test for CSCS' });
-  userData.paymentMethod = 'open';
-  userData.couponUsed = null;
-  userData.razorpayPaymentId = null;
   showPage('page-quiz');
   renderQuestion();
   return false;
 }
-
-// Typeform
-let tfCurrent = 1;
-const tfFields = ['firstName','lastName','email','whatsapp'];
-
-function tfNext(step) {
-  const inp = document.getElementById('inp-' + tfFields[step-1]);
-  const err = document.getElementById('err-' + tfFields[step-1]);
-  const val = inp.value.trim();
-  if (!val) { err.textContent = 'This field is required.'; return; }
-  if (step === 3 && !/\S+@\S+\.\S+/.test(val)) { err.textContent = 'Please enter a valid email.'; return; }
-  err.textContent = '';
-  userData[tfFields[step-1]] = val;
-  if (step < 4) {
-    document.getElementById('tf-' + step).classList.remove('active');
-    tfCurrent = step + 1;
-    document.getElementById('tf-' + tfCurrent).classList.add('active');
-    document.getElementById('tfProgressFill').style.width = (tfCurrent / 4 * 100) + '%';
-    setTimeout(() => document.getElementById('inp-' + tfFields[tfCurrent-1])?.focus(), 100);
-  } else {
-    showPage('page-quiz');
-    renderQuestion();
-  }
-}
-['inp-firstName','inp-lastName','inp-email','inp-whatsapp'].forEach((id, idx) => {
-  document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') tfNext(idx+1); });
-});
 
 // Quiz
 function renderQuestion() {
