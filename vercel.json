@@ -1,7 +1,17 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/book",
+      "destination": "https://cal.id/ranjit-nahak/cscs-clarity-call",
+      "permanent": false
+    }
+  ],
   "rewrites": [
-    { "source": "/blood-test/start", "destination": "/blood-test" }
+    {
+      "source": "/blood-test/start",
+      "destination": "/blood-test"
+    }
   ]
 }

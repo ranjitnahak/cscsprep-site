@@ -13,22 +13,40 @@
 
   <!-- Meta Pixel -->
   <script>
+  // Booking tools can add the guest's name and email to this address. Remove
+  // everything except ad tags before the pixel loads, so Meta never gets them.
+  (function () {
+    var keep = new URLSearchParams();
+    new URLSearchParams(location.search).forEach(function (value, key) {
+      if (key === 'fbclid' || key.indexOf('utm_') === 0) keep.append(key, value);
+    });
+    var query = keep.toString();
+    history.replaceState(null, '', location.pathname + (query ? '?' + query : ''));
+  })();
   !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
   n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
   n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
   t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
   document,'script','https://connect.facebook.net/en_US/fbevents.js');
-  // The booking page runs inside a frame on /book. Reopen this page full size,
-  // and count the visit there, not in the frame.
-  if (window.top !== window.self) {
-    window.top.location.replace(window.location.href);
-  } else {
+  // A booked call is the only Lead on the call funnel. The landing form sends
+  // CompleteRegistration instead. Refreshing this page must not count again.
+  function countBooking() {
     fbq('init', '4126492194320560');
     fbq('track', 'PageView');
-    // Kraya bookings arrive with ?from=kraya. Their form already counted the lead,
-    // so this counts the booked call instead of a second lead.
-    var fromKraya = new URLSearchParams(location.search).get('from') === 'kraya';
-    fbq('track', fromKraya ? 'Schedule' : 'Lead');
+    var counted = false;
+    try {
+      counted = sessionStorage.getItem('cscs_call_counted') === '1';
+      sessionStorage.setItem('cscs_call_counted', '1');
+    } catch (e) {}
+    if (!counted) fbq('track', 'Lead', { content_name: 'Call booked' });
+  }
+  // If a booking calendar opens this page inside a frame, reopen it full size and
+  // count it there. If the browser blocks that, count it here instead.
+  if (window.top !== window.self) {
+    try { window.top.location.replace(window.location.href); } catch (e) {}
+    setTimeout(countBooking, 2500);
+  } else {
+    countBooking();
   }
   </script>
   <noscript><img height="1" width="1" style="display:none" alt=""

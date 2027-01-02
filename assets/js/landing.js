@@ -305,7 +305,7 @@
       }
 
       if (res.status === 200 && data && data.ok === true) {
-        if (typeof fbq === 'function') fbq('track', 'Lead', { content_name: 'Landing page' });
+        if (typeof fbq === 'function') fbq('track', 'CompleteRegistration', { content_name: 'Landing page' });
         setSubmitLoading(false);
         showStep('done');
         return;
