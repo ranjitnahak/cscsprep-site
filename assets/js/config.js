@@ -8,7 +8,10 @@ const CSCS_CONFIG = {
   whatsappLink: 'https://chat.whatsapp.com/HiRpWjIgw4gEHKP8hrv4yw',
   ranjitWhatsAppNumber: '918595922143',
   instagramUrl: 'https://www.instagram.com/cscsprep/',
-  calLink: 'https://cal.id/ranjit-nahak/cscs-clarity-call',
+  // Booking on /book counts the call as a Meta Lead.
+  calLink: '/book',
+  // Paid rebooking after a missed call goes straight to Cal ID, so it isn't counted as a new lead.
+  rebookCalLink: 'https://cal.id/ranjit-nahak/cscs-clarity-call',
   krayaBookingLink: '/book',
   enrolLeadEndpoint: 'https://ehvuneluhyxpoiucyigw.supabase.co/functions/v1/enrol-lead',
   rebookEndpoint: 'https://ehvuneluhyxpoiucyigw.supabase.co/functions/v1/rebook-call',

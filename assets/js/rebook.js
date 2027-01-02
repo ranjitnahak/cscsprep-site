@@ -37,7 +37,7 @@
   }
 
   function showSuccess(emailWarning) {
-    calLink.href = CSCS_CONFIG.calLink;
+    calLink.href = CSCS_CONFIG.rebookCalLink;
     paySection.hidden = true;
     successSection.hidden = false;
     if (emailWarning) {
