@@ -10,6 +10,8 @@
 
 const EVENTS = new Set(["BOOKING_CREATED", "BOOKING_RESCHEDULED"]);
 const STAGE = "Call Booked";
+// Kraya rejects a stage sent without its pipeline.
+const PIPELINE = "Leads";
 
 type Json = Record<string, unknown>;
 
@@ -131,10 +133,12 @@ export async function handle(req: Request): Promise<Response> {
   const lead: Record<string, string> = {
     name: guest.name,
     phone: guest.phone,
+    pipeline: PIPELINE,
     stage: STAGE,
   };
   if (guest.email) lead.email = guest.email;
 
+  let reason = "unreachable";
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -146,14 +150,15 @@ export async function handle(req: Request): Promise<Response> {
       body: JSON.stringify(lead),
       signal: AbortSignal.timeout(8000),
     });
-    await res.body?.cancel();
+    const answer = (await res.text()).split(apiKey).join("[redacted]");
     if (res.status === 200) return reply({ ok: true });
-    console.error("cal-booking", event, booking, "kraya", res.status);
+    reason = `${res.status}: ${answer.slice(0, 300)}`;
   } catch {
-    console.error("cal-booking", event, booking, "kraya unreachable");
+    // Network error or timeout: keep "unreachable".
   }
-  // Not 200, so the failure shows in Cal ID.
-  return reply({ error: "Kraya did not accept the lead" }, 502);
+  console.error("cal-booking", event, booking, "kraya", reason);
+  // Not 200, so Cal ID sees a failed delivery. Only signed callers get here.
+  return reply({ error: "Kraya did not accept the lead", reason }, 502);
 }
 
 if (import.meta.main) Deno.serve(handle);
