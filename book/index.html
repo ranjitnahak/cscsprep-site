@@ -5,26 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Book your free CSCS call | CSCS Prep</title>
   <meta name="robots" content="noindex">
-  <link rel="preconnect" href="https://kraya-ai.com">
+  <link rel="preconnect" href="https://cal.id">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600&display=swap" rel="stylesheet">
   <script defer src="/_vercel/insights/script.js"></script>
+  <script defer src="/assets/js/meta-pixel.js"></script>
   <style>
     *{box-sizing:border-box;}
     html,body{margin:0; height:100%;}
-    body{display:flex; flex-direction:column; height:100vh; height:100dvh; background:#f3f8ff;}
+    body{display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; background:#f3f8ff;}
     header{flex:none; padding:16px 24px; background:#0c0c0e;}
     header a{font-family:'Oswald',Arial,sans-serif; font-size:22px; font-weight:600; letter-spacing:0.5px; color:#fff; text-decoration:none;}
     header span{color:#ef5a28;}
-    iframe{flex:1; width:100%; min-height:0; border:0; display:block;}
+    main{flex:1; width:100%; padding:16px 0;}
+    .fallback{margin:0; padding:0 24px 24px; text-align:center; font-family:Arial,sans-serif; font-size:14px; color:#4b5563;}
+    .fallback a{color:#c2410c;}
   </style>
 </head>
 <body>
   <header><a href="/">CSCS <span>PREP</span></a></header>
-  <!-- Not shown for now: vercel.json forwards /book to Cal ID until Kraya's calendar hides busy
-       times. To bring this page back, remove that redirect. -->
-  <!-- Kraya's booking page. Its settings (slots, fields, colours) are in Kraya > Call Scheduler. -->
-  <iframe src="https://kraya-ai.com/calendar/human-performance-hub" title="Choose a time for your free CSCS call"></iframe>
+  <!-- Cal ID calendar: it hides times that are busy in Google Calendar. Hours and questions are
+       set in Cal ID. Kraya's calendar can replace it once its two-way sync works. -->
+  <main id="cal-id"></main>
+  <p class="fallback">Calendar not loading? <a href="https://cal.id/ranjit-nahak/cscs-clarity-call">Open it here</a>.</p>
+  <script src="https://cal.id/embed.js"></script>
+  <script>
+    if (typeof Cal === 'function') {
+      Cal('init', { origin: 'https://cal.id' });
+      // The thank-you page counts the booked call for Meta.
+      var goToThankYou = function () { window.location.assign('/thank-you'); };
+      Cal('on', { action: 'bookingSuccessful', callback: goToThankYou });
+      Cal('on', { action: 'bookingSuccessfulV2', callback: goToThankYou });
+      Cal('inline', { elementOrSelector: '#cal-id', calLink: 'ranjit-nahak/cscs-clarity-call', height: 640 });
+    }
+  </script>
 </body>
 </html>
