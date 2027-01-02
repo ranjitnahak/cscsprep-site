@@ -15,3 +15,6 @@ verify_jwt = false
 
 [functions.kraya-lead]
 verify_jwt = false
+
+[functions.cal-booking]
+verify_jwt = false
