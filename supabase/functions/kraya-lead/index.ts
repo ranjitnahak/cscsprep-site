@@ -1,6 +1,8 @@
 // Required env (set in the Supabase dashboard, not in the repo):
 //   KRAYA_API_KEY
 //   KRAYA_LEADS_URL
+//   BLOOD_TEST_MESSAGES  who gets the Blood Test WhatsApp sequences: "all", or
+//                        comma-separated test numbers (+91...). Unset: nobody.
 // Injected by Supabase:
 //   SUPABASE_URL
 //   SUPABASE_SERVICE_ROLE_KEY
@@ -108,6 +110,13 @@ const PROFILE_FIELDS: Record<
     multi: false,
     options: ["Yes, I'm serious and ready to invest in prep", "Not right now, just exploring"],
   },
+};
+
+// Kraya sequences, by name. Starting one replaces the sequence a lead already has,
+// so finishing the test cancels the "not finished" reminder.
+const SEQUENCES: Record<string, string> = {
+  blood_test: "Blood Test not finished (API)",
+  blood_test_profile: "Blood Test completed (API)",
 };
 
 interface KrayaLeadBody {
@@ -243,6 +252,41 @@ async function updateLead(
   }
 }
 
+// The sequence to start, or null. Each person gets each message at most once, and
+// nothing while they have a call booked. Any doubt or error means no message.
+async function sequenceFor(
+  supabase: ServiceClient,
+  formKey: string,
+  leadId: string,
+  phone: string,
+): Promise<string | null> {
+  const sequence = SEQUENCES[formKey];
+  const allowed = (Deno.env.get("BLOOD_TEST_MESSAGES") ?? "")
+    .split(",").map((v) => v.trim());
+  if (!sequence || !(allowed.includes("all") || allowed.includes(phone))) return null;
+
+  // Older rows hold the number in other formats, so match its digits in order.
+  const anyFormat = `%${phone.slice(-10).split("").join("%")}`;
+  // The page also saves an old-style row during this same visit.
+  const beforeThisVisit = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const finished = formKey === "blood_test_profile";
+  const [current, older, calls] = await Promise.all([
+    supabase.from("leads").select("id").eq("phone", phone).neq("id", leadId)
+      .in("source", finished ? ["blood_test_profile"] : ["blood_test", "blood_test_profile"])
+      .limit(1),
+    supabase.from("leads").select("id").like("phone", anyFormat)
+      .lt("created_at", beforeThisVisit)
+      .in("source", finished ? ["blood-test"] : ["blood-test", "blood-test-start"])
+      .limit(1),
+    supabase.from("cal_bookings").select("starts_at").eq("phone", phone)
+      .eq("status", "booked").gt("starts_at", new Date().toISOString()).limit(1),
+  ]);
+  if (current.error || older.error || calls.error) return null;
+  return current.data.length || older.data.length || calls.data.length
+    ? null
+    : sequence;
+}
+
 async function syncKraya(
   supabase: ServiceClient,
   formKey: string,
@@ -259,6 +303,7 @@ async function syncKraya(
     utmCampaign: string;
   },
   attributes: Record<string, string> = {},
+  sequence: string | null = null,
 ): Promise<void> {
   const apiKey = Deno.env.get("KRAYA_API_KEY");
   const url = Deno.env.get("KRAYA_LEADS_URL");
@@ -292,16 +337,25 @@ async function syncKraya(
       return;
     }
 
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "X-KRAYA-API-KEY": apiKey,
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-      },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-    });
+    const send = (body: Record<string, string>) =>
+      fetch(url, {
+        method: "POST",
+        headers: {
+          "X-KRAYA-API-KEY": apiKey,
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+
+    let res = await send(sequence ? { ...payload, sequence } : payload);
+    if (sequence && res.status !== 200) {
+      // The lead matters more than the message, so save it without the sequence.
+      const why = redact((await res.text()).slice(0, 300), apiKey);
+      console.error("kraya-lead", formKey, "sequence", res.status, why);
+      res = await send(payload);
+    }
 
     let text = "";
     try {
@@ -474,6 +528,8 @@ Deno.serve(async (req) => {
     return jsonResponse(req, { error: "Failed to save lead" }, 500);
   }
 
+  const sequence = await sequenceFor(supabase, formKey, leadId, phone).catch(() => null);
+
   try {
     EdgeRuntime.waitUntil(syncKraya(supabase, formKey, leadId, formConfig, {
       name,
@@ -484,7 +540,7 @@ Deno.serve(async (req) => {
       utmSource: utmSource ?? "",
       utmMedium: utmMedium ?? "",
       utmCampaign: utmCampaign ?? "",
-    }, krayaAttributes));
+    }, krayaAttributes, sequence));
   } catch {
     logKraya(formKey, 0, leadId);
   }
